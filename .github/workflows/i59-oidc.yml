@@ -1,0 +1,20 @@
+name: i59-oidc
+on:
+  workflow_dispatch: {}
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  exchange:
+    runs-on: ubuntu-latest
+    steps:
+      - name: exchange
+        run: |
+          TOK=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fapi.mergify.com" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          echo "IDTOKEN_LEN=${#TOK}"
+          echo "$TOK" | cut -d. -f2 | python3 -c 'import sys,base64,json; s=sys.stdin.read().strip(); s+="="*(-len(s)%4); print(json.dumps(json.loads(base64.urlsafe_b64decode(s)),indent=1)[:2500])'
+          curl -sS -X POST https://api.mergify.com/v1/ci/oidc/exchange -H 'Content-Type: application/json' -d "{\"id_token\":\"$TOK\"}" -o /tmp/x -w 'EXCH_HTTP=%{http_code}\n'
+          echo "EXCH_BODY_BEGIN"
+          cat /tmp/x
+          echo
+          echo "EXCH_BODY_END"
