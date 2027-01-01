@@ -1,0 +1,6 @@
+pull_request_rules:
+  - name: probe-template
+    conditions: []
+    actions:
+      comment:
+        message: "TEMPLATE-RENDER-CHECK 7x7={{ 7 * 7 }} author={{ author }}"
